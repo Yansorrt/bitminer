@@ -1,35 +1,75 @@
 /* ============================================================
-   NEON MINER v4 — исправлены покупки улучшений и ферм
+   NEON MINER v6 — ПК + Мобилки + всё из v5
    ============================================================ */
 
-const SAVE_KEY = 'neonMiner_v4_save';
+const SAVE_KEY = 'neonMiner_v6_save';
 const SAVE_INTERVAL = 5000;
+const CLICK_COOLDOWN = 50; // защита от авто-кликеров на мобилке
 
-// ========== КАТАЛОГ МАГАЗИНА ==========
+// ========== МАГАЗИН ==========
 const SHOP_ITEMS = [
-    { id: 'boost2x', name: 'Буст 2x на 2 мин', desc: 'Удваивает весь доход на 2 минуты', icon: '⚡', price: 500, category: 'boosts', type: 'timedBoost', duration: 120000, multiplier: 2 },
-    { id: 'boost5x', name: 'Мега-буст 5x на 1 мин', desc: 'Пятикратный доход на 60 секунд', icon: '🔥', price: 2500, category: 'boosts', type: 'timedBoost', duration: 60000, multiplier: 5 },
-    { id: 'clickStorm', name: 'Клик-шторм', desc: 'Каждый клик даёт x10 на 30 секунд', icon: '🌪️', price: 1000, category: 'boosts', type: 'clickBoost', duration: 30000, multiplier: 10 },
-    { id: 'instantCash', name: 'Мгновенный кэш', desc: 'Моментально даёт 10% от текущего баланса', icon: '💸', price: 800, category: 'boosts', type: 'instantCash', percent: 0.1 },
-
-    { id: 'permMult1', name: 'Множитель дохода I', desc: 'Постоянно +10% ко всему доходу', icon: '📈', price: 5000, category: 'multipliers', type: 'permanentMult', value: 0.1 },
-    { id: 'permMult2', name: 'Множитель дохода II', desc: 'Постоянно +25% ко всему доходу', icon: '📊', price: 25000, category: 'multipliers', type: 'permanentMult', value: 0.25 },
-    { id: 'permMult3', name: 'Множитель дохода III', desc: 'Постоянно +50% ко всему доходу', icon: '🚀', price: 100000, category: 'multipliers', type: 'permanentMult', value: 0.5 },
-    { id: 'clickMult', name: 'Усиление клика', desc: '+100% к силе клика навсегда', icon: '👆', price: 15000, category: 'multipliers', type: 'clickMult', value: 1 },
-    { id: 'farmMult', name: 'Усиление ферм', desc: '+100% к доходу ферм навсегда', icon: '🏭', price: 30000, category: 'multipliers', type: 'farmMult', value: 1 },
-
-    { id: 'skin_gold', name: 'Золотая кнопка', desc: 'Золотое свечение кнопки майнинга', icon: '🥇', price: 3000, category: 'skins', type: 'skin', skin: 'gold' },
-    { id: 'skin_red', name: 'Красный неон', desc: 'Агрессивный красный стиль', icon: '🔴', price: 5000, category: 'skins', type: 'skin', skin: 'red' },
-    { id: 'skin_green', name: 'Матрица', desc: 'Зелёный хакерский стиль', icon: '🟢', price: 7000, category: 'skins', type: 'skin', skin: 'green' },
-    { id: 'skin_rainbow', name: 'Радужная кнопка', desc: 'Легендарный переливающийся скин', icon: '🌈', price: 50000, category: 'skins', type: 'skin', skin: 'rainbow' },
-
-    { id: 'autoClicker', name: 'Авто-кликер', desc: 'Автоматически кликает 1 раз/сек', icon: '🤖', price: 20000, category: 'special', type: 'autoClicker' },
-    { id: 'luckCharm', name: 'Талисман удачи', desc: '+5% к силе клика за каждое достижение', icon: '🍀', price: 15000, category: 'special', type: 'luckCharm' },
-    { id: 'offlineMaster', name: 'Мастер оффлайна', desc: 'Оффлайн-доход до 8 часов вместо 2', icon: '💤', price: 10000, category: 'special', type: 'offlineMaster' },
-    { id: 'critChance', name: 'Критический клик', desc: '15% шанс двойного клика', icon: '💥', price: 25000, category: 'special', type: 'critChance' },
+    // Бусты
+    { id: 'boost2x', name: 'Буст 2x на 2 мин', desc: 'Удваивает весь доход на 2 минуты', icon: '⚡', price: 1500, category: 'boosts', type: 'timedBoost', duration: 120000, multiplier: 2 },
+    { id: 'boost5x', name: 'Мега-буст 5x на 1 мин', desc: 'Пятикратный доход на 60 секунд', icon: '🔥', price: 6000, category: 'boosts', type: 'timedBoost', duration: 60000, multiplier: 5 },
+    { id: 'clickStorm', name: 'Клик-шторм', desc: 'Каждый клик даёт x10 на 30 секунд', icon: '🌪️', price: 3000, category: 'boosts', type: 'clickBoost', duration: 30000, multiplier: 10 },
+    { id: 'instantCash', name: 'Мгновенный кэш', desc: 'Моментально даёт 10% от текущего баланса', icon: '💸', price: 2000, category: 'boosts', type: 'instantCash', percent: 0.1 },
+    // Множители
+    { id: 'permMult1', name: 'Множитель дохода I', desc: 'Постоянно +10% ко всему доходу', icon: '📈', price: 8000, category: 'multipliers', type: 'permanentMult', value: 0.1 },
+    { id: 'permMult2', name: 'Множитель дохода II', desc: 'Постоянно +25% ко всему доходу', icon: '📊', price: 40000, category: 'multipliers', type: 'permanentMult', value: 0.25 },
+    { id: 'permMult3', name: 'Множитель дохода III', desc: 'Постоянно +50% ко всему доходу', icon: '🚀', price: 150000, category: 'multipliers', type: 'permanentMult', value: 0.5 },
+    { id: 'clickMult', name: 'Усиление клика', desc: '+100% к силе клика навсегда', icon: '👆', price: 25000, category: 'multipliers', type: 'clickMult', value: 1 },
+    { id: 'farmMult', name: 'Усиление ферм', desc: '+100% к доходу ферм навсегда', icon: '🏭', price: 50000, category: 'multipliers', type: 'farmMult', value: 1 },
+    // Скины
+    { id: 'skin_gold', name: 'Золотая кнопка', desc: 'Золотое свечение кнопки', icon: '🥇', price: 5000, category: 'skins', type: 'skin', skin: 'gold' },
+    { id: 'skin_red', name: 'Красный неон', desc: 'Агрессивный красный стиль', icon: '🔴', price: 8000, category: 'skins', type: 'skin', skin: 'red' },
+    { id: 'skin_green', name: 'Матрица', desc: 'Зелёный хакерский стиль', icon: '🟢', price: 12000, category: 'skins', type: 'skin', skin: 'green' },
+    { id: 'skin_rainbow', name: 'Радужная кнопка', desc: 'Легендарный переливающийся скин', icon: '🌈', price: 80000, category: 'skins', type: 'skin', skin: 'rainbow' },
+    // Особые
+    { id: 'autoClicker', name: 'Авто-кликер', desc: 'Автоматически кликает 1 раз/сек', icon: '🤖', price: 35000, category: 'special', type: 'autoClicker' },
+    { id: 'luckCharm', name: 'Талисман удачи', desc: '+5% к силе клика за каждое достижение', icon: '🍀', price: 25000, category: 'special', type: 'luckCharm' },
+    { id: 'offlineMaster', name: 'Мастер оффлайна', desc: 'Оффлайн-доход до 8 часов вместо 2', icon: '💤', price: 18000, category: 'special', type: 'offlineMaster' },
+    { id: 'critChance', name: 'Критический клик', desc: '15% шанс двойного клика', icon: '💥', price: 40000, category: 'special', type: 'critChance' },
 ];
 
-// ========== ДЕФОЛТНОЕ СОСТОЯНИЕ ==========
+// ========== ИССЛЕДОВАНИЯ ==========
+const RESEARCH = [
+    { id: 'r1', name: 'Глубокий майнинг', desc: '+20% к силе клика', icon: '⛏️', price: 10000, effect: { clickMult: 0.2 } },
+    { id: 'r2', name: 'Энергоэффективность', desc: '+15% к доходу ферм', icon: '⚡', price: 20000, effect: { farmMult: 0.15 } },
+    { id: 'r3', name: 'Квантовые вычисления', desc: '+30% к силе клика', icon: '⚛️', price: 60000, effect: { clickMult: 0.3 } },
+    { id: 'r4', name: 'Автономные фабрики', desc: '+40% к доходу ферм', icon: '🏭', price: 120000, effect: { farmMult: 0.4 } },
+    { id: 'r5', name: 'ИИ-оптимизация', desc: '+10% ко всему доходу', icon: '🧠', price: 200000, effect: { globalMult: 0.1 } },
+    { id: 'r6', name: 'Нанотехнологии', desc: '+15% ко всему доходу', icon: '🔬', price: 400000, effect: { globalMult: 0.15 } },
+    { id: 'r7', name: 'Термоядерный синтез', desc: '+25% ко всему доходу', icon: '☢️', price: 800000, effect: { globalMult: 0.25 } },
+];
+
+// ========== КВЕСТЫ ==========
+const QUESTS = [
+    { id: 'q1', name: 'Первые шаги', desc: 'Сделай 100 кликов', icon: '👣', target: 100, check: (s) => s.totalClicks, reward: 500 },
+    { id: 'q2', name: 'Майнер-стажёр', desc: 'Накопи 5 000 NEON', icon: '⛏️', target: 5000, check: (s) => s.totalEarnedAllTime, reward: 1000 },
+    { id: 'q3', name: 'Фермер', desc: 'Купи 5 ферм', icon: '🏭', target: 5, check: (s) => s.farms.reduce((a, f) => a + f.owned, 0), reward: 3000 },
+    { id: 'q4', name: 'Апгрейдер', desc: 'Купи 10 улучшений клика', icon: '⚡', target: 10, check: (s) => s.clickUpgrades.reduce((a, u) => a + u.owned, 0), reward: 5000 },
+    { id: 'q5', name: 'Шопоголик', desc: 'Купи 3 товара в магазине', icon: '🛒', target: 3, check: (s) => s.purchasedItems.length, reward: 8000 },
+    { id: 'q6', name: 'Компания растёт', desc: 'Найди 5 работников', icon: '👥', target: 5, check: (s) => s.workers.reduce((a, w) => a + w.owned, 0), reward: 15000 },
+    { id: 'q7', name: 'Миллионер', desc: 'Заработай 1M NEON за всё время', icon: '💰', target: 1000000, check: (s) => s.totalEarnedAllTime, reward: 100000 },
+];
+
+// ========== РАБОТНИКИ ==========
+const WORKERS_DEF = [
+    { id: 'w1', name: 'Стажёр', desc: '+2% к доходу', icon: '👦', baseCost: 5000, costMult: 1.5, effect: 0.02, owned: 0 },
+    { id: 'w2', name: 'Разработчик', desc: '+5% к доходу', icon: '👨‍💻', baseCost: 25000, costMult: 1.55, effect: 0.05, owned: 0 },
+    { id: 'w3', name: 'Инженер', desc: '+10% к доходу', icon: '👷', baseCost: 100000, costMult: 1.6, effect: 0.1, owned: 0 },
+    { id: 'w4', name: 'Аналитик', desc: '+15% к доходу', icon: '🕵️', baseCost: 500000, costMult: 1.65, effect: 0.15, owned: 0 },
+    { id: 'w5', name: 'Топ-менеджер', desc: '+25% к доходу', icon: '🕴️', baseCost: 2000000, costMult: 1.7, effect: 0.25, owned: 0 },
+];
+
+// ========== ЗДАНИЯ КОМПАНИИ ==========
+const BUILDINGS_DEF = [
+    { id: 'b1', name: 'Офис', desc: '+50 NEON/сек', icon: '🏢', baseCost: 20000, costMult: 1.4, effect: 50, owned: 0 },
+    { id: 'b2', name: 'Завод', desc: '+300 NEON/сек', icon: '🏭', baseCost: 150000, costMult: 1.45, effect: 300, owned: 0 },
+    { id: 'b3', name: 'Лаборатория', desc: '+2000 NEON/сек', icon: '🔬', baseCost: 1000000, costMult: 1.5, effect: 2000, owned: 0 },
+    { id: 'b4', name: 'Космопорт', desc: '+15000 NEON/сек', icon: '🚀', baseCost: 10000000, costMult: 1.55, effect: 15000, owned: 0 },
+];
+
 function getDefaultState() {
     return {
         balance: 0,
@@ -39,33 +79,38 @@ function getDefaultState() {
         playTime: 0,
         prestigeLevel: 0,
         prestigePoints: 0,
+        // Улучшения клика — цены x1.5–2
         clickUpgrades: [
-            { id: 'pickaxe', name: 'Кибер-кирка', desc: '+1 NEON за клик', baseCost: 10, costMult: 1.15, effect: 1, owned: 0, icon: '⛏️' },
-            { id: 'gpu', name: 'Нейро-GPU', desc: '+5 NEON за клик', baseCost: 100, costMult: 1.18, effect: 5, owned: 0, icon: '🖥️' },
-            { id: 'quantum', name: 'Квантовый чип', desc: '+25 NEON за клик', baseCost: 1000, costMult: 1.22, effect: 25, owned: 0, icon: '⚛️' },
-            { id: 'ai', name: 'ИИ-майнер', desc: '+150 NEON за клик', baseCost: 12000, costMult: 1.28, effect: 150, owned: 0, icon: '🤖' },
-            { id: 'singularity', name: 'Сингулярность', desc: '+1000 NEON за клик', baseCost: 150000, costMult: 1.35, effect: 1000, owned: 0, icon: '🌌' },
+            { id: 'pickaxe', name: 'Кибер-кирка', desc: '+1 NEON за клик', baseCost: 25, costMult: 1.18, effect: 1, owned: 0, icon: '⛏️' },
+            { id: 'gpu', name: 'Нейро-GPU', desc: '+5 NEON за клик', baseCost: 250, costMult: 1.2, effect: 5, owned: 0, icon: '🖥️' },
+            { id: 'quantum', name: 'Квантовый чип', desc: '+25 NEON за клик', baseCost: 2500, costMult: 1.24, effect: 25, owned: 0, icon: '⚛️' },
+            { id: 'ai', name: 'ИИ-майнер', desc: '+150 NEON за клик', baseCost: 30000, costMult: 1.3, effect: 150, owned: 0, icon: '🤖' },
+            { id: 'singularity', name: 'Сингулярность', desc: '+1000 NEON за клик', baseCost: 400000, costMult: 1.38, effect: 1000, owned: 0, icon: '🌌' },
         ],
         farms: [
-            { id: 'rig', name: 'Майнинг-риг', desc: '+1 NEON/сек', baseCost: 50, costMult: 1.16, effect: 1, owned: 0, icon: '🖲️' },
-            { id: 'farm', name: 'Ферма видеокарт', desc: '+8 NEON/сек', baseCost: 500, costMult: 1.19, effect: 8, owned: 0, icon: '🏭' },
-            { id: 'datacenter', name: 'Дата-центр', desc: '+50 NEON/сек', baseCost: 5000, costMult: 1.24, effect: 50, owned: 0, icon: '🏢' },
-            { id: 'orbital', name: 'Орбитальная станция', desc: '+400 NEON/сек', baseCost: 60000, costMult: 1.30, effect: 400, owned: 0, icon: '🛰️' },
-            { id: 'dyson', name: 'Сфера Дайсона', desc: '+3000 NEON/сек', baseCost: 800000, costMult: 1.35, effect: 3000, owned: 0, icon: '☀️' },
+            { id: 'rig', name: 'Майнинг-риг', desc: '+1 NEON/сек', baseCost: 120, costMult: 1.18, effect: 1, owned: 0, icon: '🖲️' },
+            { id: 'farm', name: 'Ферма видеокарт', desc: '+8 NEON/сек', baseCost: 1200, costMult: 1.21, effect: 8, owned: 0, icon: '🏭' },
+            { id: 'datacenter', name: 'Дата-центр', desc: '+50 NEON/сек', baseCost: 12000, costMult: 1.26, effect: 50, owned: 0, icon: '🏢' },
+            { id: 'orbital', name: 'Орбитальная станция', desc: '+400 NEON/сек', baseCost: 150000, costMult: 1.32, effect: 400, owned: 0, icon: '🛰️' },
+            { id: 'dyson', name: 'Сфера Дайсона', desc: '+3000 NEON/сек', baseCost: 2000000, costMult: 1.38, effect: 3000, owned: 0, icon: '☀️' },
         ],
+        workers: WORKERS_DEF.map(w => ({ ...w, owned: 0 })),
+        buildings: BUILDINGS_DEF.map(b => ({ ...b, owned: 0 })),
+        companyLevel: 1,
         achievements: [],
         purchasedItems: [],
         activeBoosts: [],
+        completedResearch: [],
+        completedQuests: [],
+        claimedQuests: [],
         currentSkin: 'default',
         settings: { sound: true, bgParticles: true, autoSave: true },
-        boostActive: false,
-        boostEndTime: 0,
-        lastBoostTime: 0,
+        dailyStreak: 0,
+        lastDailyClaim: 0,
         lastSave: Date.now(),
     };
 }
 
-// ========== ДОСТИЖЕНИЯ ==========
 const ACHIEVEMENTS = [
     { id: 'first_click', name: 'Первый клик', desc: 'Сделай первый клик', icon: '👆', check: (s) => s.totalClicks >= 1 },
     { id: 'clicks_100', name: 'Кликер-новичок', desc: '100 кликов', icon: '💪', check: (s) => s.totalClicks >= 100 },
@@ -77,8 +122,11 @@ const ACHIEVEMENTS = [
     { id: 'balance_1m', name: 'Миллионер', desc: 'Накопи 1M NEON', icon: '🏆', check: (s) => s.balance >= 1e6 },
     { id: 'first_farm', name: 'Фермер', desc: 'Купи первую ферму', icon: '🏭', check: (s) => s.farms.some(f => f.owned > 0) },
     { id: 'first_upgrade', name: 'Апгрейд', desc: 'Купи первое улучшение клика', icon: '⚡', check: (s) => s.clickUpgrades.some(u => u.owned > 0) },
+    { id: 'first_worker', name: 'HR-менеджер', desc: 'Найми первого работника', icon: '👥', check: (s) => s.workers.some(w => w.owned > 0) },
+    { id: 'first_building', name: 'Застройщик', desc: 'Купи первое здание', icon: '🏗️', check: (s) => s.buildings.some(b => b.owned > 0) },
     { id: 'first_shop', name: 'Шопоголик', desc: 'Купи первый товар в магазине', icon: '🛒', check: (s) => s.purchasedItems.length > 0 },
     { id: 'shop_5', name: 'Коллекционер', desc: 'Купи 5 товаров в магазине', icon: '🎁', check: (s) => s.purchasedItems.length >= 5 },
+    { id: 'first_research', name: 'Учёный', desc: 'Заверши первое исследование', icon: '🔬', check: (s) => s.completedResearch.length > 0 },
     { id: 'perSecond_100', name: 'Поток дохода', desc: '100 NEON/сек', icon: '🌊', check: (s) => getPerSecond(s) >= 100 },
     { id: 'perSecond_10k', name: 'Завод', desc: '10000 NEON/сек', icon: '🏗️', check: (s) => getPerSecond(s) >= 10000 },
     { id: 'prestige_1', name: 'Перерождение', desc: 'Сделай первый престиж', icon: '✦', check: (s) => s.prestigeLevel >= 1 },
@@ -87,8 +135,9 @@ const ACHIEVEMENTS = [
 ];
 
 let state = getDefaultState();
-let boostTimer = null;
 let currentShopCat = 'boosts';
+let currentBet = 100;
+let lastClickTime = 0;
 
 const el = {};
 function cacheDOM() {
@@ -102,19 +151,31 @@ function cacheDOM() {
     el.clickUpgrades = document.getElementById('clickUpgrades');
     el.farmUpgrades = document.getElementById('farmUpgrades');
     el.cryptoIcon = document.getElementById('cryptoIcon');
-    el.boostBtn = document.getElementById('boostBtn');
-    el.boostText = document.getElementById('boostText');
+    el.balanceDisplay = document.querySelector('.balance-display');
+    el.bgCanvas = document.getElementById('bgCanvas');
+    el.shopList = document.getElementById('shopList');
+    el.toastContainer = document.getElementById('toastContainer');
+    el.floatContainer = document.getElementById('floatContainer');
+    el.activeBoostsBar = document.getElementById('activeBoostsBar');
+    el.workersList = document.getElementById('workersList');
+    el.buildingsList = document.getElementById('buildingsList');
+    el.companyLevel = document.getElementById('companyLevel');
+    el.companyBonus = document.getElementById('companyBonus');
+    el.upgradeCompanyBtn = document.getElementById('upgradeCompanyBtn');
+    el.researchList = document.getElementById('researchList');
+    el.questList = document.getElementById('questList');
     el.pLevel = document.getElementById('pLevel');
     el.pMultiplier = document.getElementById('pMultiplier');
     el.pCores = document.getElementById('pCores');
     el.prestigeBtn = document.getElementById('prestigeBtn');
     el.achievementsList = document.getElementById('achievementsList');
     el.statsGrid = document.getElementById('statsGrid');
-    el.toastContainer = document.getElementById('toastContainer');
-    el.floatContainer = document.getElementById('floatContainer');
-    el.balanceDisplay = document.querySelector('.balance-display');
-    el.bgCanvas = document.getElementById('bgCanvas');
-    el.shopList = document.getElementById('shopList');
+    el.casinoSlots = document.getElementById('casinoSlots');
+    el.casinoResult = document.getElementById('casinoResult');
+    el.spinBtn = document.getElementById('spinBtn');
+    el.betAmount = document.getElementById('betAmount');
+    el.dailyStreak = document.getElementById('dailyStreak');
+    el.dailyClaimBtn = document.getElementById('dailyClaimBtn');
 }
 
 // ========== УТИЛИТЫ ==========
@@ -135,52 +196,66 @@ function formatTime(ms) {
     if (m > 0) return `${m}м ${sec}с`;
     return `${sec}с`;
 }
-function getCost(upgrade) {
-    return Math.floor(upgrade.baseCost * Math.pow(upgrade.costMult, upgrade.owned));
-}
-function getPrestigeMultiplier(s = state) {
-    return 1 + s.prestigeLevel * 0.25;
-}
+function getCost(upgrade) { return Math.floor(upgrade.baseCost * Math.pow(upgrade.costMult, upgrade.owned)); }
+function getPrestigeMultiplier(s = state) { return 1 + s.prestigeLevel * 0.25; }
 function getShopMultiplier(s = state) {
-    let mult = 1;
+    let m = 1;
     s.purchasedItems.forEach(id => {
-        const item = SHOP_ITEMS.find(i => i.id === id);
-        if (item && item.type === 'permanentMult') mult += item.value;
+        const it = SHOP_ITEMS.find(i => i.id === id);
+        if (it && it.type === 'permanentMult') m += it.value;
     });
-    return mult;
+    return m;
 }
+function getResearchMultiplier(s = state, key) {
+    let m = 1;
+    s.completedResearch.forEach(id => {
+        const r = RESEARCH.find(r => r.id === id);
+        if (r && r.effect[key]) m += r.effect[key];
+    });
+    return m;
+}
+function getGlobalResearchMult(s = state) { return getResearchMultiplier(s, 'globalMult'); }
 function getActiveBoostMultiplier(s = state) {
-    let mult = 1;
+    let m = 1;
     const now = Date.now();
     s.activeBoosts.forEach(b => {
-        if (b.endTime > now && b.type === 'timedBoost') mult *= b.multiplier;
+        if (b.endTime > now && b.type === 'timedBoost') m *= b.multiplier;
     });
-    return mult;
+    return m;
+}
+function getCompanyMultiplier(s = state) {
+    let m = 1 + (s.companyLevel - 1) * 0.05;
+    s.workers.forEach(w => m += w.owned * w.effect);
+    return m;
+}
+function getBuildingIncome(s = state) {
+    let inc = 0;
+    s.buildings.forEach(b => inc += b.owned * b.effect);
+    return inc;
 }
 function getClickPower(s = state) {
     let power = 1;
     s.clickUpgrades.forEach(u => power += u.effect * u.owned);
     s.purchasedItems.forEach(id => {
-        const item = SHOP_ITEMS.find(i => i.id === id);
-        if (item?.type === 'clickMult') power *= (1 + item.value);
+        const it = SHOP_ITEMS.find(i => i.id === id);
+        if (it?.type === 'clickMult') power *= (1 + it.value);
     });
-    if (s.purchasedItems.includes('luckCharm')) {
-        power *= (1 + s.achievements.length * 0.05);
-    }
+    if (s.purchasedItems.includes('luckCharm')) power *= (1 + s.achievements.length * 0.05);
+    power *= getResearchMultiplier(s, 'clickMult');
     const now = Date.now();
-    s.activeBoosts.forEach(b => {
-        if (b.endTime > now && b.type === 'clickBoost') power *= b.multiplier;
-    });
-    return power * getPrestigeMultiplier(s) * getShopMultiplier(s);
+    s.activeBoosts.forEach(b => { if (b.endTime > now && b.type === 'clickBoost') power *= b.multiplier; });
+    return power * getPrestigeMultiplier(s) * getShopMultiplier(s) * getCompanyMultiplier(s) * getGlobalResearchMult(s);
 }
 function getPerSecond(s = state) {
     let ps = 0;
     s.farms.forEach(f => ps += f.effect * f.owned);
+    ps *= getResearchMultiplier(s, 'farmMult');
+    ps += getBuildingIncome(s);
     s.purchasedItems.forEach(id => {
-        const item = SHOP_ITEMS.find(i => i.id === id);
-        if (item?.type === 'farmMult') ps *= (1 + item.value);
+        const it = SHOP_ITEMS.find(i => i.id === id);
+        if (it?.type === 'farmMult') ps *= (1 + it.value);
     });
-    return ps * getPrestigeMultiplier(s) * getShopMultiplier(s) * getActiveBoostMultiplier(s);
+    return ps * getPrestigeMultiplier(s) * getShopMultiplier(s) * getCompanyMultiplier(s) * getGlobalResearchMult(s) * getActiveBoostMultiplier(s);
 }
 
 // ========== ЗВУКИ ==========
@@ -193,43 +268,14 @@ function playSound(type) {
         const gain = audioCtx.createGain();
         osc.connect(gain); gain.connect(audioCtx.destination);
         const now = audioCtx.currentTime;
-        if (type === 'click') {
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(600 + Math.random() * 200, now);
-            osc.frequency.exponentialRampToValueAtTime(300, now + 0.08);
-            gain.gain.setValueAtTime(0.08, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-            osc.start(now); osc.stop(now + 0.1);
-        } else if (type === 'buy') {
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(400, now);
-            osc.frequency.exponentialRampToValueAtTime(900, now + 0.15);
-            gain.gain.setValueAtTime(0.1, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
-            osc.start(now); osc.stop(now + 0.2);
-        } else if (type === 'achievement') {
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(523, now);
-            osc.frequency.setValueAtTime(659, now + 0.1);
-            osc.frequency.setValueAtTime(784, now + 0.2);
-            gain.gain.setValueAtTime(0.12, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
-            osc.start(now); osc.stop(now + 0.4);
-        } else if (type === 'prestige') {
-            osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(200, now);
-            osc.frequency.exponentialRampToValueAtTime(1200, now + 0.5);
-            gain.gain.setValueAtTime(0.15, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-            osc.start(now); osc.stop(now + 0.6);
-        } else if (type === 'error') {
-            osc.type = 'square';
-            osc.frequency.setValueAtTime(200, now);
-            osc.frequency.exponentialRampToValueAtTime(100, now + 0.15);
-            gain.gain.setValueAtTime(0.1, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-            osc.start(now); osc.stop(now + 0.15);
-        }
+        const freq = { click: [600, 300], buy: [400, 900], achievement: [523, 784], prestige: [200, 1200], error: [200, 100], jackpot: [400, 1600] }[type] || [400, 400];
+        const dur = type === 'prestige' ? 0.6 : type === 'achievement' ? 0.4 : type === 'jackpot' ? 0.5 : 0.15;
+        osc.type = type === 'error' ? 'square' : type === 'prestige' ? 'sawtooth' : type === 'click' ? 'triangle' : 'sine';
+        osc.frequency.setValueAtTime(freq[0], now);
+        osc.frequency.exponentialRampToValueAtTime(freq[1], now + dur);
+        gain.gain.setValueAtTime(0.1, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.start(now); osc.stop(now + dur);
     } catch (e) {}
 }
 
@@ -249,19 +295,17 @@ function spawnFloatNumber(x, y, text, color = '#00ffff') {
     d.style.top = y + 'px';
     d.style.color = color;
     d.style.textShadow = `0 0 15px ${color}, 0 0 30px ${color}`;
-    document.getElementById('floatContainer').appendChild(d);
+    el.floatContainer.appendChild(d);
     setTimeout(() => d.remove(), 1100);
 }
 
-// ========== РЕНДЕР УЛУЧШЕНИЙ (главное исправление) ==========
-// Создаём карточки ОДИН РАЗ, потом только обновляем текст и disabled
+// ========== РЕНДЕР УЛУЧШЕНИЙ ==========
 function buildUpgradeList(list, container, type) {
     container.innerHTML = '';
     list.forEach(upgrade => {
         const card = document.createElement('div');
         card.className = 'upgrade-card';
         card.dataset.id = upgrade.id;
-        card.dataset.type = type;
         card.innerHTML = `
             <div class="upgrade-info">
                 <div class="upgrade-name">${upgrade.icon} ${upgrade.name}</div>
@@ -274,37 +318,102 @@ function buildUpgradeList(list, container, type) {
         `;
         container.appendChild(card);
     });
-
-    // Один раз навешиваем обработчик через делегирование
     container.addEventListener('click', (e) => {
         const btn = e.target.closest('.buy-btn');
         if (!btn) return;
         buyUpgrade(btn.dataset.id, btn.dataset.type);
     });
 }
-
-function updateUpgradeList(list, container, type) {
+function updateUpgradeList(list, container) {
     list.forEach(upgrade => {
         const card = container.querySelector(`.upgrade-card[data-id="${upgrade.id}"]`);
         if (!card) return;
         const cost = getCost(upgrade);
-        const canAfford = state.balance >= cost;
-        const ownedEl = card.querySelector('.owned-count');
-        const costEl = card.querySelector('.buy-cost');
-        const btn = card.querySelector('.buy-btn');
-
-        if (ownedEl) ownedEl.textContent = upgrade.owned;
-        if (costEl) costEl.textContent = formatNumber(cost);
-        if (btn) btn.disabled = !canAfford;
+        card.querySelector('.owned-count').textContent = upgrade.owned;
+        card.querySelector('.buy-cost').textContent = formatNumber(cost);
+        card.querySelector('.buy-btn').disabled = state.balance < cost;
     });
 }
 
-// ========== МАГАЗИН (тоже через делегирование) ==========
+// ========== РЕНДЕР РАБОТНИКОВ ==========
+function buildWorkersList() {
+    if (!el.workersList) return;
+    el.workersList.innerHTML = '';
+    state.workers.forEach(w => {
+        const card = document.createElement('div');
+        card.className = 'worker-card';
+        card.dataset.id = w.id;
+        card.innerHTML = `
+            <div class="worker-head">
+                <div class="worker-avatar">${w.icon}</div>
+                <div>
+                    <div class="worker-name">${w.name}</div>
+                    <div class="worker-desc">${w.desc}</div>
+                </div>
+            </div>
+            <div class="worker-stats">Нанято: <span class="worker-owned">0</span> · Стоимость: <span class="worker-cost">0</span></div>
+            <button class="worker-btn" data-id="${w.id}">НАНЯТЬ</button>
+        `;
+        el.workersList.appendChild(card);
+    });
+    el.workersList.addEventListener('click', (e) => {
+        const btn = e.target.closest('.worker-btn');
+        if (!btn) return;
+        hireWorker(btn.dataset.id);
+    });
+}
+function updateWorkersList() {
+    state.workers.forEach(w => {
+        const card = el.workersList.querySelector(`.worker-card[data-id="${w.id}"]`);
+        if (!card) return;
+        const cost = getCost(w);
+        card.querySelector('.worker-owned').textContent = w.owned;
+        card.querySelector('.worker-cost').textContent = formatNumber(cost);
+        card.querySelector('.worker-btn').disabled = state.balance < cost;
+        card.querySelector('.worker-btn').textContent = `НАНЯТЬ (${formatNumber(cost)})`;
+    });
+}
+
+// ========== РЕНДЕР ЗДАНИЙ ==========
+function buildBuildingsList() {
+    if (!el.buildingsList) return;
+    el.buildingsList.innerHTML = '';
+    state.buildings.forEach(b => {
+        const card = document.createElement('div');
+        card.className = 'upgrade-card';
+        card.dataset.id = b.id;
+        card.innerHTML = `
+            <div class="upgrade-info">
+                <div class="upgrade-name">${b.icon} ${b.name}</div>
+                <div class="upgrade-desc">${b.desc}</div>
+                <div class="upgrade-owned">Построено: <span class="owned-count">0</span></div>
+            </div>
+            <button class="buy-btn" data-id="${b.id}"><span class="buy-cost">0</span> NEON</button>
+        `;
+        el.buildingsList.appendChild(card);
+    });
+    el.buildingsList.addEventListener('click', (e) => {
+        const btn = e.target.closest('.buy-btn');
+        if (!btn) return;
+        buyBuilding(btn.dataset.id);
+    });
+}
+function updateBuildingsList() {
+    state.buildings.forEach(b => {
+        const card = el.buildingsList.querySelector(`.upgrade-card[data-id="${b.id}"]`);
+        if (!card) return;
+        const cost = getCost(b);
+        card.querySelector('.owned-count').textContent = b.owned;
+        card.querySelector('.buy-cost').textContent = formatNumber(cost);
+        card.querySelector('.buy-btn').disabled = state.balance < cost;
+    });
+}
+
+// ========== МАГАЗИН ==========
 function renderShop() {
     if (!el.shopList) return;
     const items = SHOP_ITEMS.filter(i => i.category === currentShopCat);
     el.shopList.innerHTML = '';
-
     items.forEach(item => {
         const owned = state.purchasedItems.includes(item.id);
         const canAfford = state.balance >= item.price;
@@ -319,23 +428,10 @@ function renderShop() {
             btnDisabled = !canAfford;
         } else if (owned) {
             if (isSkin) {
-                if (isEquipped) {
-                    btnText = '✓ АКТИВЕН';
-                    btnDisabled = true;
-                    btnClass = 'owned-btn';
-                } else {
-                    btnText = 'ПРИМЕНИТЬ';
-                    btnDisabled = false;
-                }
-            } else {
-                btnText = '✓ КУПЛЕНО';
-                btnDisabled = true;
-                btnClass = 'owned-btn';
-            }
-        } else {
-            btnText = 'КУПИТЬ';
-            btnDisabled = !canAfford;
-        }
+                if (isEquipped) { btnText = '✓ АКТИВЕН'; btnDisabled = true; btnClass = 'owned-btn'; }
+                else { btnText = 'ПРИМЕНИТЬ'; btnDisabled = false; }
+            } else { btnText = '✓ КУПЛЕНО'; btnDisabled = true; btnClass = 'owned-btn'; }
+        } else { btnText = 'КУПИТЬ'; btnDisabled = !canAfford; }
 
         const card = document.createElement('div');
         card.className = 'shop-item' + (owned && !isTimed && !isInstant ? ' owned' : '');
@@ -344,92 +440,386 @@ function renderShop() {
             <div class="shop-item-name">${item.name}</div>
             <div class="shop-item-desc">${item.desc}</div>
             <div class="shop-item-price">💰 ${formatNumber(item.price)} NEON</div>
-            <button class="shop-buy-btn ${btnClass}" data-id="${item.id}" ${btnDisabled ? 'disabled' : ''}>
-                ${btnText}
-            </button>
+            <button class="shop-buy-btn ${btnClass}" data-id="${item.id}" ${btnDisabled ? 'disabled' : ''}>${btnText}</button>
         `;
         el.shopList.appendChild(card);
     });
 }
 
-// Один обработчик на весь магазин (делегирование)
-document.addEventListener('DOMContentLoaded', () => {
-    el.shopList?.addEventListener('click', (e) => {
-        const btn = e.target.closest('.shop-buy-btn');
-        if (!btn || btn.disabled) return;
-        const item = SHOP_ITEMS.find(i => i.id === btn.dataset.id);
-        if (item) buyShopItem(item);
+// ========== ИССЛЕДОВАНИЯ ==========
+function renderResearch() {
+    if (!el.researchList) return;
+    el.researchList.innerHTML = '';
+    RESEARCH.forEach(r => {
+        const done = state.completedResearch.includes(r.id);
+        const canAfford = state.balance >= r.price;
+        const card = document.createElement('div');
+        card.className = 'research-card' + (done ? ' done' : '');
+        card.innerHTML = `
+            <div class="research-icon">${r.icon}</div>
+            <div class="research-info">
+                <div class="research-name">${r.name}</div>
+                <div class="research-desc">${r.desc}</div>
+            </div>
+            ${done
+                ? `<div class="research-done-badge">✓ Изучено</div>`
+                : `<button class="buy-btn" data-id="${r.id}" ${!canAfford ? 'disabled' : ''}>${formatNumber(r.price)} NEON</button>`}
+        `;
+        el.researchList.appendChild(card);
     });
-});
+    el.researchList.querySelectorAll('.buy-btn').forEach(btn => {
+        btn.addEventListener('click', () => buyResearch(btn.dataset.id));
+    });
+}
 
-// ========== ПОКУПКА В МАГАЗИНЕ ==========
-function buyShopItem(item) {
-    const owned = state.purchasedItems.includes(item.id);
-    const isSkin = item.type === 'skin';
-    const isEquipped = isSkin && state.currentSkin === item.skin;
+// ========== КВЕСТЫ ==========
+function renderQuests() {
+    if (!el.questList) return;
+    el.questList.innerHTML = '';
+    QUESTS.forEach(q => {
+        const completed = state.completedQuests.includes(q.id);
+        const claimed = state.claimedQuests.includes(q.id);
+        const progress = Math.min(q.check(state), q.target);
+        const card = document.createElement('div');
+        card.className = 'quest-card' + (completed ? ' completed' : '') + (claimed ? ' claimed' : '');
+        card.innerHTML = `
+            <div class="quest-icon">${q.icon}</div>
+            <div class="quest-info">
+                <div class="quest-name">${q.name}</div>
+                <div class="quest-desc">${q.desc}</div>
+                <div class="quest-progress">${formatNumber(progress)} / ${formatNumber(q.target)} · Награда: ${formatNumber(q.reward)} NEON</div>
+            </div>
+            <button class="quest-claim-btn" data-id="${q.id}" ${!completed || claimed ? 'disabled' : ''}>
+                ${claimed ? '✓ ПОЛУЧЕНО' : completed ? 'ЗАБРАТЬ' : 'В ПРОЦЕССЕ'}
+            </button>
+        `;
+        el.questList.appendChild(card);
+    });
+    el.questList.querySelectorAll('.quest-claim-btn').forEach(btn => {
+        btn.addEventListener('click', () => claimQuest(btn.dataset.id));
+    });
+}
 
-    if (isSkin && owned && !isEquipped) {
-        state.currentSkin = item.skin;
-        applySkin(item.skin);
-        showToast(`🎨 Скин "${item.name}" применён!`, 'success');
-        playSound('buy');
-        renderShop();
-        saveGame();
-        return;
-    }
-
-    if (state.balance < item.price) {
-        showToast('❌ Недостаточно NEON', 'error');
-        playSound('error');
-        return;
-    }
-
-    state.balance -= item.price;
-    playSound('buy');
-
-    switch (item.type) {
-        case 'timedBoost':
-        case 'clickBoost':
-            state.activeBoosts.push({
-                id: item.id + '_' + Date.now(),
-                type: item.type,
-                multiplier: item.multiplier,
-                endTime: Date.now() + item.duration,
-            });
-            showToast(`⚡ ${item.name} активирован!`, 'success');
-            break;
-        case 'instantCash': {
-            const gain = state.balance * item.percent;
-            state.balance += gain;
-            state.totalEarned += gain;
-            state.totalEarnedAllTime += gain;
-            showToast(`💸 +${formatNumber(gain)} NEON!`, 'success');
-            break;
+// ========== ДОСТИЖЕНИЯ ==========
+function checkAchievements() {
+    ACHIEVEMENTS.forEach(ach => {
+        if (!state.achievements.includes(ach.id) && ach.check(state)) {
+            state.achievements.push(ach.id);
+            showToast(`🏆 Достижение: ${ach.name}`, 'achievement');
+            playSound('achievement');
         }
-        case 'skin':
-            state.currentSkin = item.skin;
-            state.purchasedItems.push(item.id);
-            applySkin(item.skin);
-            showToast(`🎨 Скин "${item.name}" применён!`, 'success');
-            break;
-        default:
-            state.purchasedItems.push(item.id);
-            showToast(`✅ "${item.name}" куплено навсегда!`, 'success');
-    }
+    });
+}
+function renderAchievements() {
+    if (!el.achievementsList) return;
+    el.achievementsList.innerHTML = '';
+    ACHIEVEMENTS.forEach(ach => {
+        const unlocked = state.achievements.includes(ach.id);
+        const div = document.createElement('div');
+        div.className = 'achievement' + (unlocked ? ' unlocked' : '');
+        div.innerHTML = `
+            <div class="achievement-icon">${ach.icon}</div>
+            <div class="achievement-info">
+                <div class="achievement-name">${ach.name}</div>
+                <div class="achievement-desc">${ach.desc}</div>
+            </div>
+        `;
+        el.achievementsList.appendChild(div);
+    });
+}
 
+// ========== СТАТИСТИКА ==========
+function renderStats() {
+    if (!el.statsGrid) return;
+    const stats = [
+        { label: 'Баланс', value: formatNumber(state.balance) },
+        { label: 'Всего кликов', value: formatNumber(state.totalClicks) },
+        { label: 'Заработано всего', value: formatNumber(state.totalEarnedAllTime) },
+        { label: 'Доход/сек', value: formatNumber(getPerSecond()) },
+        { label: 'Сила клика', value: formatNumber(getClickPower()) },
+        { label: 'Уровень компании', value: state.companyLevel },
+        { label: 'Работников', value: state.workers.reduce((a, w) => a + w.owned, 0) },
+        { label: 'Зданий', value: state.buildings.reduce((a, b) => a + b.owned, 0) },
+        { label: 'Уровень престижа', value: state.prestigeLevel },
+        { label: 'Ядер престижа', value: formatNumber(state.prestigePoints) },
+        { label: 'Достижений', value: `${state.achievements.length}/${ACHIEVEMENTS.length}` },
+        { label: 'Исследований', value: `${state.completedResearch.length}/${RESEARCH.length}` },
+        { label: 'Квестов', value: `${state.claimedQuests.length}/${QUESTS.length}` },
+        { label: 'Товаров куплено', value: state.purchasedItems.length },
+        { label: 'Время в игре', value: formatTime(state.playTime) },
+    ];
+    el.statsGrid.innerHTML = stats.map(s => `
+        <div class="stat-box">
+            <div class="stat-box-label">${s.label}</div>
+            <div class="stat-box-value">${s.value}</div>
+        </div>
+    `).join('');
+}
+
+// ========== ДЕЙСТВИЯ ==========
+function mine(e) {
+    const now = Date.now();
+    if (now - lastClickTime < CLICK_COOLDOWN) return;
+    lastClickTime = now;
+
+    let power = getClickPower();
+    let crit = false;
+    if (state.purchasedItems.includes('critChance') && Math.random() < 0.15) {
+        power *= 2; crit = true;
+    }
+    state.balance += power;
+    state.totalClicks++;
+    state.totalEarned += power;
+    state.totalEarnedAllTime += power;
+
+    const rect = el.clickBtn.getBoundingClientRect();
+    const x = rect.left + rect.width / 2 + (Math.random() - 0.5) * 80;
+    const y = rect.top + rect.height / 2;
+    spawnFloatNumber(x, y, (crit ? 'КРИТ! +' : '+') + formatNumber(power), crit ? '#ff00ff' : '#00ffff');
+
+    el.balanceDisplay.classList.add('bump');
+    setTimeout(() => el.balanceDisplay.classList.remove('bump'), 150);
+    playSound('click');
+    checkAchievements();
+    updateStatsUI();
+}
+
+function buyUpgrade(id, type) {
+    const list = type === 'farm' ? state.farms : state.clickUpgrades;
+    const upgrade = list.find(u => u.id === id);
+    if (!upgrade) return;
+    const cost = getCost(upgrade);
+    if (state.balance < cost) { playSound('error'); showToast('❌ Недостаточно NEON', 'error'); return; }
+    state.balance -= cost;
+    upgrade.owned++;
+    playSound('buy');
+    showToast(`✅ ${upgrade.name} куплено!`, 'success');
     checkAchievements();
     updateUI();
-    renderShop();
     saveGame();
+}
+
+function hireWorker(id) {
+    const w = state.workers.find(w => w.id === id);
+    if (!w) return;
+    const cost = getCost(w);
+    if (state.balance < cost) { playSound('error'); showToast('❌ Недостаточно NEON', 'error'); return; }
+    state.balance -= cost;
+    w.owned++;
+    playSound('buy');
+    showToast(`👥 ${w.name} нанят!`, 'success');
+    checkAchievements();
+    updateUI();
+    saveGame();
+}
+
+function buyBuilding(id) {
+    const b = state.buildings.find(b => b.id === id);
+    if (!b) return;
+    const cost = getCost(b);
+    if (state.balance < cost) { playSound('error'); showToast('❌ Недостаточно NEON', 'error'); return; }
+    state.balance -= cost;
+    b.owned++;
+    playSound('buy');
+    showToast(`🏗️ ${b.name} построен!`, 'success');
+    checkAchievements();
+    updateUI();
+    saveGame();
+}
+
+function upgradeCompany() {
+    const cost = state.companyLevel * 50000;
+    if (state.balance < cost) { playSound('error'); showToast('❌ Недостаточно NEON', 'error'); return; }
+    state.balance -= cost;
+    state.companyLevel++;
+    playSound('buy');
+    showToast(`🏢 Компания улучшена до уровня ${state.companyLevel}!`, 'success');
+    checkAchievements();
+    updateUI();
+    saveGame();
+}
+
+function buyResearch(id) {
+    const r = RESEARCH.find(r => r.id === id);
+    if (!r || state.completedResearch.includes(id)) return;
+    if (state.balance < r.price) { playSound('error'); showToast('❌ Недостаточно NEON', 'error'); return; }
+    state.balance -= r.price;
+    state.completedResearch.push(id);
+    playSound('buy');
+    showToast(`🔬 ${r.name} изучено!`, 'success');
+    checkAchievements();
+    renderResearch();
+    updateUI();
+    saveGame();
+}
+
+function claimQuest(id) {
+    const q = QUESTS.find(q => q.id === id);
+    if (!q || !state.completedQuests.includes(id) || state.claimedQuests.includes(id)) return;
+    state.claimedQuests.push(id);
+    state.balance += q.reward;
+    state.totalEarnedAllTime += q.reward;
+    playSound('achievement');
+    showToast(`🎁 +${formatNumber(q.reward)} NEON за квест!`, 'success');
+    renderQuests();
+    updateUI();
+    saveGame();
+}
+
+function spinCasino() {
+    const bet = currentBet === 'max' ? Math.floor(state.balance * 0.1) : currentBet;
+    if (bet <= 0 || state.balance < bet) { playSound('error'); showToast('❌ Недостаточно NEON', 'error'); return; }
+    state.balance -= bet;
+    el.spinBtn.disabled = true;
+    el.casinoSlots.classList.add('spinning');
+
+    const symbols = ['🍒', '🍋', '🍇', '⭐', '💎', '🔔'];
+    let spins = 0;
+    const interval = setInterval(() => {
+        el.casinoSlots.textContent = `${symbols[Math.floor(Math.random() * symbols.length)]} ${symbols[Math.floor(Math.random() * symbols.length)]} ${symbols[Math.floor(Math.random() * symbols.length)]}`;
+        spins++;
+        if (spins > 15) {
+            clearInterval(interval);
+            el.casinoSlots.classList.remove('spinning');
+            finishSpin(bet);
+        }
+    }, 80);
+}
+
+function finishSpin(bet) {
+    const symbols = ['🍒', '🍋', '🍇', '⭐', '💎', '🔔'];
+    const s1 = symbols[Math.floor(Math.random() * symbols.length)];
+    const s2 = symbols[Math.floor(Math.random() * symbols.length)];
+    const s3 = symbols[Math.floor(Math.random() * symbols.length)];
+    el.casinoSlots.textContent = `${s1} ${s2} ${s3}`;
+
+    let win = 0;
+    let msg = '';
+    if (s1 === s2 && s2 === s3) {
+        if (s1 === '💎') { win = bet * 10; msg = `💎 ДЖЕКПОТ! +${formatNumber(win)} NEON`; playSound('jackpot'); }
+        else { win = bet * 5; msg = `🎉 Три подряд! +${formatNumber(win)} NEON`; playSound('jackpot'); }
+    } else if (s1 === s2 || s2 === s3 || s1 === s3) {
+        win = bet * 2; msg = `✨ Пара! +${formatNumber(win)} NEON`; playSound('achievement');
+    } else {
+        msg = `😢 Не повезло... -${formatNumber(bet)} NEON`; playSound('error');
+    }
+
+    if (win > 0) {
+        state.balance += win;
+        state.totalEarnedAllTime += win;
+    }
+    el.casinoResult.textContent = msg;
+    el.casinoResult.style.color = win > 0 ? '#00ff88' : '#ff4444';
+    el.spinBtn.disabled = false;
+    updateUI();
+    saveGame();
+}
+
+function claimDaily() {
+    const now = Date.now();
+    const last = state.lastDailyClaim;
+    const dayMs = 24 * 60 * 60 * 1000;
+    if (now - last < dayMs) { showToast('⏳ Награда ещё не готова', 'error'); return; }
+    const streak = (last > 0 && now - last < dayMs * 2) ? state.dailyStreak + 1 : 1;
+    state.dailyStreak = streak;
+    state.lastDailyClaim = now;
+    const reward = 1000 * streak * (1 + state.prestigeLevel * 0.5);
+    state.balance += reward;
+    state.totalEarnedAllTime += reward;
+    playSound('achievement');
+    showToast(`🎁 День ${streak}! +${formatNumber(reward)} NEON`, 'success');
+    updateUI();
+    saveGame();
+}
+
+function getPrestigeCores() {
+    if (state.balance < 50000) return 0;
+    return Math.floor(Math.pow(state.balance / 50000, 0.5));
+}
+
+function doPrestige() {
+    if (state.balance < 50000) { showToast('Нужно минимум 50 000 NEON', 'error'); playSound('error'); return; }
+    if (!confirm(`Сбросить прогресс и получить ${getPrestigeCores().toFixed(0)} ядер?\n\n+${(getPrestigeCores() * 25).toFixed(0)}% к доходу навсегда.\n\nСбрасываются: баланс, улучшения, фермы, компания.\nСохраняются: магазин, исследования, достижения, квесты.`)) return;
+    const cores = getPrestigeCores();
+    state.prestigePoints += cores;
+    state.prestigeLevel += 1;
+    state.balance = 0;
+    state.totalClicks = 0;
+    state.clickUpgrades.forEach(u => u.owned = 0);
+    state.farms.forEach(f => f.owned = 0);
+    state.workers.forEach(w => w.owned = 0);
+    state.buildings.forEach(b => b.owned = 0);
+    state.companyLevel = 1;
+    playSound('prestige');
+    showToast(`✦ Престиж! Уровень ${state.prestigeLevel}, +${(cores * 25).toFixed(0)}% дохода`, 'prestige');
+    checkAchievements();
+    updateUI();
+    saveGame();
+}
+
+// ========== СОХРАНЕНИЕ ==========
+function saveGame() {
+    try {
+        state.lastSave = Date.now();
+        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    } catch (e) { console.warn('Save failed', e); }
+}
+function loadGame() {
+    try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const saved = JSON.parse(raw);
+        const def = getDefaultState();
+        state = { ...def, ...saved };
+        // Мерж массивов по id
+        state.clickUpgrades = def.clickUpgrades.map(d => {
+            const s = (saved.clickUpgrades || []).find(u => u.id === d.id);
+            return s ? { ...d, owned: s.owned } : d;
+        });
+        state.farms = def.farms.map(d => {
+            const s = (saved.farms || []).find(f => f.id === d.id);
+            return s ? { ...d, owned: s.owned } : d;
+        });
+        state.workers = def.workers.map(d => {
+            const s = (saved.workers || []).find(w => w.id === d.id);
+            return s ? { ...d, owned: s.owned } : d;
+        });
+        state.buildings = def.buildings.map(d => {
+            const s = (saved.buildings || []).find(b => b.id === d.id);
+            return s ? { ...d, owned: s.owned } : d;
+        });
+        state.settings = { ...def.settings, ...(saved.settings || {}) };
+        state.achievements = saved.achievements || [];
+        state.purchasedItems = saved.purchasedItems || [];
+        state.activeBoosts = (saved.activeBoosts || []).filter(b => b.endTime > Date.now());
+        state.completedResearch = saved.completedResearch || [];
+        state.completedQuests = saved.completedQuests || [];
+        state.claimedQuests = saved.claimedQuests || [];
+        state.currentSkin = saved.currentSkin || 'default';
+
+        // Оффлайн
+        const now = Date.now();
+        const offlineMax = state.purchasedItems.includes('offlineMaster') ? 8 : 2;
+        const offlineTime = Math.min(now - (saved.lastSave || now), offlineMax * 60 * 60 * 1000);
+        if (offlineTime > 60000) {
+            const earn = (getPerSecond() * offlineTime) / 1000;
+            if (earn > 0) {
+                state.balance += earn;
+                state.totalEarned += earn;
+                state.totalEarnedAllTime += earn;
+                setTimeout(() => showToast(`💤 Оффлайн-доход: +${formatNumber(earn)} NEON за ${formatTime(offlineTime)}`, 'success'), 600);
+            }
+        }
+        if (state.currentSkin) setTimeout(() => applySkin(state.currentSkin), 100);
+        return true;
+    } catch (e) { console.warn('Load failed', e); return false; }
 }
 
 function applySkin(skin) {
     const btn = el.clickBtn;
     btn.style.borderColor = '';
     btn.style.boxShadow = '';
-    btn.style.animation = '';
     el.cryptoIcon.style.filter = '';
-
     switch (skin) {
         case 'gold':
             btn.style.borderColor = '#ffaa00';
@@ -451,210 +841,16 @@ function applySkin(skin) {
     }
 }
 
-// ========== ДЕЙСТВИЯ ==========
-function mine(e) {
-    let power = getClickPower();
-    let crit = false;
-    if (state.purchasedItems.includes('critChance') && Math.random() < 0.15) {
-        power *= 2;
-        crit = true;
-    }
-
-    state.balance += power;
-    state.totalClicks++;
-    state.totalEarned += power;
-    state.totalEarnedAllTime += power;
-
-    const rect = el.clickBtn.getBoundingClientRect();
-    const x = rect.left + rect.width / 2 + (Math.random() - 0.5) * 100;
-    const y = rect.top + rect.height / 2;
-    spawnFloatNumber(x, y, (crit ? 'КРИТ! +' : '+') + formatNumber(power), crit ? '#ff00ff' : (state.boostActive ? '#ffaa00' : '#00ffff'));
-
-    el.balanceDisplay.classList.add('bump');
-    setTimeout(() => el.balanceDisplay.classList.remove('bump'), 150);
-
-    playSound('click');
-    checkAchievements();
-    updateStatsUI(); // только числа, без пересоздания карточек
-}
-
-// ⚠️ ГЛАВНОЕ: покупка улучшения клика/фермы
-function buyUpgrade(id, type) {
-    const list = type === 'farm' ? state.farms : state.clickUpgrades;
-    const upgrade = list.find(u => u.id === id);
-    if (!upgrade) return;
-    const cost = getCost(upgrade);
-    if (state.balance < cost) {
-        playSound('error');
-        showToast('❌ Недостаточно NEON', 'error');
-        return;
-    }
-    state.balance -= cost;
-    upgrade.owned++;
-    playSound('buy');
-    showToast(`✅ ${upgrade.name} куплено! (теперь ${upgrade.owned})`, 'success');
-    checkAchievements();
-    updateUI(); // обновит и карточки, и числа
-    saveGame();
-}
-
-function activateBoost() {
-    if (state.boostActive) return;
-    if (Date.now() < state.lastBoostTime + 60000) return;
-    state.boostActive = true;
-    state.boostEndTime = Date.now() + 30000;
-    state.lastBoostTime = Date.now();
-    showToast('⚡ БУСТ АКТИВИРОВАН! x3 на 30 секунд', 'success');
-    playSound('buy');
-    clearTimeout(boostTimer);
-    boostTimer = setTimeout(() => {
-        state.boostActive = false;
-        updateBoostUI();
-        showToast('Буст закончился', 'prestige');
-    }, 30000);
-    updateBoostUI();
-}
-
-function getPrestigeCores() {
-    if (state.balance < 10000) return 0;
-    return Math.floor(Math.pow(state.balance / 10000, 0.5));
-}
-
-function doPrestige() {
-    if (state.balance < 10000) {
-        showToast('Нужно минимум 10 000 NEON', 'error');
-        playSound('error');
-        return;
-    }
-    if (!confirm(`Сбросить прогресс и получить ${getPrestigeCores().toFixed(0)} ядер престижа?\n\n+${(getPrestigeCores() * 25).toFixed(0)}% к доходу навсегда.`)) return;
-
-    const cores = getPrestigeCores();
-    state.prestigePoints += cores;
-    state.prestigeLevel += 1;
-    state.balance = 0;
-    state.totalClicks = 0;
-    state.clickUpgrades.forEach(u => u.owned = 0);
-    state.farms.forEach(f => f.owned = 0);
-
-    playSound('prestige');
-    showToast(`✦ Престиж! Уровень ${state.prestigeLevel}, +${(cores * 25).toFixed(0)}% дохода`, 'prestige');
-    checkAchievements();
-    updateUI();
-    saveGame();
-}
-
-// ========== ДОСТИЖЕНИЯ ==========
-function checkAchievements() {
-    ACHIEVEMENTS.forEach(ach => {
-        if (!state.achievements.includes(ach.id) && ach.check(state)) {
-            state.achievements.push(ach.id);
-            showToast(`🏆 Достижение: ${ach.name}`, 'achievement');
-            playSound('achievement');
-        }
-    });
-}
-
-function renderAchievements() {
-    if (!el.achievementsList) return;
-    el.achievementsList.innerHTML = '';
-    ACHIEVEMENTS.forEach(ach => {
-        const unlocked = state.achievements.includes(ach.id);
-        const div = document.createElement('div');
-        div.className = 'achievement' + (unlocked ? ' unlocked' : '');
-        div.innerHTML = `
-            <div class="achievement-icon">${ach.icon}</div>
-            <div class="achievement-info">
-                <div class="achievement-name">${ach.name}</div>
-                <div class="achievement-desc">${ach.desc}</div>
-            </div>
-        `;
-        el.achievementsList.appendChild(div);
-    });
-}
-
-function renderStats() {
-    if (!el.statsGrid) return;
-    const stats = [
-        { label: 'Баланс', value: formatNumber(state.balance) },
-        { label: 'Всего кликов', value: formatNumber(state.totalClicks) },
-        { label: 'Заработано всего', value: formatNumber(state.totalEarnedAllTime) },
-        { label: 'Доход/сек', value: formatNumber(getPerSecond()) },
-        { label: 'Сила клика', value: formatNumber(getClickPower()) },
-        { label: 'Уровень престижа', value: state.prestigeLevel },
-        { label: 'Ядер престижа', value: formatNumber(state.prestigePoints) },
-        { label: 'Достижений', value: `${state.achievements.length}/${ACHIEVEMENTS.length}` },
-        { label: 'Товаров куплено', value: state.purchasedItems.length },
-        { label: 'Время в игре', value: formatTime(state.playTime) },
-    ];
-    el.statsGrid.innerHTML = stats.map(s => `
-        <div class="stat-box">
-            <div class="stat-box-label">${s.label}</div>
-            <div class="stat-box-value">${s.value}</div>
-        </div>
-    `).join('');
-}
-
-// ========== СОХРАНЕНИЕ ==========
-function saveGame() {
-    try {
-        state.lastSave = Date.now();
-        localStorage.setItem(SAVE_KEY, JSON.stringify(state));
-    } catch (e) { console.warn('Save failed', e); }
-}
-
-function loadGame() {
-    try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return false;
-        const saved = JSON.parse(raw);
-        const def = getDefaultState();
-        state = { ...def, ...saved };
-        state.clickUpgrades = def.clickUpgrades.map(defU => {
-            const s = (saved.clickUpgrades || []).find(u => u.id === defU.id);
-            return s ? { ...defU, owned: s.owned } : defU;
-        });
-        state.farms = def.farms.map(defF => {
-            const s = (saved.farms || []).find(f => f.id === defF.id);
-            return s ? { ...defF, owned: s.owned } : defF;
-        });
-        state.settings = { ...def.settings, ...(saved.settings || {}) };
-        state.achievements = saved.achievements || [];
-        state.purchasedItems = saved.purchasedItems || [];
-        state.activeBoosts = saved.activeBoosts || [];
-        state.currentSkin = saved.currentSkin || 'default';
-
-        const now = Date.now();
-        const offlineMax = state.purchasedItems.includes('offlineMaster') ? 8 : 2;
-        const offlineTime = Math.min(now - (saved.lastSave || now), offlineMax * 60 * 60 * 1000);
-        if (offlineTime > 60000) {
-            const offlineEarn = (getPerSecond() * offlineTime) / 1000;
-            if (offlineEarn > 0) {
-                state.balance += offlineEarn;
-                state.totalEarned += offlineEarn;
-                state.totalEarnedAllTime += offlineEarn;
-                setTimeout(() => showToast(`💤 Оффлайн-доход: +${formatNumber(offlineEarn)} NEON за ${formatTime(offlineTime)}`, 'success'), 500);
-            }
-        }
-
-        if (state.currentSkin) setTimeout(() => applySkin(state.currentSkin), 100);
-        return true;
-    } catch (e) {
-        console.warn('Load failed', e);
-        return false;
-    }
-}
-
-// ========== ФОНОВЫЕ ЧАСТИЦЫ ==========
+// ========== ЧАСТИЦЫ ==========
 let particles = [];
 let bgCtx = null;
-let bgAnim = null;
-
 function initBgCanvas() {
     if (!el.bgCanvas) return;
     bgCtx = el.bgCanvas.getContext('2d');
     resizeBg();
     window.addEventListener('resize', resizeBg);
-    spawnParticles(60);
+    const n = window.innerWidth < 800 ? 30 : 60;
+    spawnParticles(n);
     animateBg();
 }
 function resizeBg() {
@@ -680,7 +876,7 @@ function animateBg() {
     if (!bgCtx) return;
     if (!state.settings.bgParticles) {
         bgCtx.clearRect(0, 0, el.bgCanvas.width, el.bgCanvas.height);
-        bgAnim = requestAnimationFrame(animateBg);
+        requestAnimationFrame(animateBg);
         return;
     }
     bgCtx.clearRect(0, 0, el.bgCanvas.width, el.bgCanvas.height);
@@ -710,7 +906,7 @@ function animateBg() {
         bgCtx.fill();
         bgCtx.globalAlpha = 1;
     });
-    bgAnim = requestAnimationFrame(animateBg);
+    requestAnimationFrame(animateBg);
 }
 
 // ========== ТАБЫ ==========
@@ -724,15 +920,25 @@ function initTabs() {
             if (tab.dataset.tab === 'achievements') renderAchievements();
             if (tab.dataset.tab === 'stats') renderStats();
             if (tab.dataset.tab === 'shop') renderShop();
+            if (tab.dataset.tab === 'research') renderResearch();
+            if (tab.dataset.tab === 'quests') renderQuests();
+            if (tab.dataset.tab === 'company') { updateWorkersList(); updateBuildingsList(); updateCompanyHeader(); }
         });
     });
-
     document.querySelectorAll('.shop-cat').forEach(cat => {
         cat.addEventListener('click', () => {
             document.querySelectorAll('.shop-cat').forEach(c => c.classList.remove('active'));
             cat.classList.add('active');
             currentShopCat = cat.dataset.cat;
             renderShop();
+        });
+    });
+    document.querySelectorAll('.casino-bet').forEach(btn => {
+        btn.addEventListener('click', () => {
+            document.querySelectorAll('.casino-bet').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentBet = btn.dataset.bet === 'max' ? 'max' : parseInt(btn.dataset.bet);
+            el.betAmount.textContent = currentBet === 'max' ? 'MAX' : formatNumber(currentBet);
         });
     });
 }
@@ -743,20 +949,9 @@ function initSettings() {
     const soundToggle = document.getElementById('soundToggle');
     const bgToggle = document.getElementById('bgToggle');
     const autoSaveToggle = document.getElementById('autoSaveToggle');
-
-    if (soundToggle) {
-        soundToggle.checked = s.sound;
-        soundToggle.addEventListener('change', () => { state.settings.sound = soundToggle.checked; saveGame(); });
-    }
-    if (bgToggle) {
-        bgToggle.checked = s.bgParticles;
-        bgToggle.addEventListener('change', () => { state.settings.bgParticles = bgToggle.checked; saveGame(); });
-    }
-    if (autoSaveToggle) {
-        autoSaveToggle.checked = s.autoSave;
-        autoSaveToggle.addEventListener('change', () => { state.settings.autoSave = autoSaveToggle.checked; saveGame(); });
-    }
-
+    if (soundToggle) { soundToggle.checked = s.sound; soundToggle.addEventListener('change', () => { state.settings.sound = soundToggle.checked; saveGame(); }); }
+    if (bgToggle) { bgToggle.checked = s.bgParticles; bgToggle.addEventListener('change', () => { state.settings.bgParticles = bgToggle.checked; saveGame(); }); }
+    if (autoSaveToggle) { autoSaveToggle.checked = s.autoSave; autoSaveToggle.addEventListener('change', () => { state.settings.autoSave = autoSaveToggle.checked; saveGame(); }); }
     document.getElementById('hardResetBtn')?.addEventListener('click', () => {
         if (confirm('Полностью сбросить игру?')) {
             localStorage.removeItem(SAVE_KEY);
@@ -764,26 +959,26 @@ function initSettings() {
             updateUI();
             renderAchievements();
             renderShop();
+            renderResearch();
+            renderQuests();
             showToast('Игра сброшена', 'error');
         }
     });
-
     document.getElementById('exportBtn')?.addEventListener('click', () => {
         const data = btoa(JSON.stringify(state));
-        navigator.clipboard.writeText(data).then(() => showToast('📤 Сохранение скопировано', 'success'));
+        navigator.clipboard.writeText(data).then(() => showToast('📤 Скопировано', 'success'));
     });
-
     document.getElementById('importBtn')?.addEventListener('click', () => {
-        const data = prompt('Вставь код сохранения:');
+        const data = prompt('Вставь код:');
         if (!data) return;
         try {
-            const parsed = JSON.parse(atob(data));
-            localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
+            JSON.parse(atob(data));
+            localStorage.setItem(SAVE_KEY, atob(data).replace(/^.*$/, (m) => m));
+            // Проще: сохраним как есть
+            localStorage.setItem(SAVE_KEY, atob(data));
             showToast('📥 Загружено, перезагрузка...', 'success');
             setTimeout(() => location.reload(), 800);
-        } catch (e) {
-            showToast('❌ Неверный код', 'error');
-        }
+        } catch (e) { showToast('❌ Неверный код', 'error'); }
     });
 }
 
@@ -797,6 +992,37 @@ function updateStatsUI() {
     el.prestigeLevel.textContent = state.prestigeLevel;
 }
 
+function updateCompanyHeader() {
+    if (!el.companyLevel) return;
+    el.companyLevel.textContent = state.companyLevel;
+    el.companyBonus.textContent = '+' + ((getCompanyMultiplier() - 1) * 100).toFixed(1) + '%';
+    const cost = state.companyLevel * 50000;
+    el.upgradeCompanyBtn.disabled = state.balance < cost;
+    el.upgradeCompanyBtn.textContent = `УЛУЧШИТЬ (${formatNumber(cost)})`;
+}
+
+function updateBoostsBar() {
+    if (!el.activeBoostsBar) return;
+    el.activeBoostsBar.innerHTML = '';
+    const now = Date.now();
+    state.activeBoosts.filter(b => b.endTime > now).forEach(b => {
+        const left = Math.ceil((b.endTime - now) / 1000);
+        const div = document.createElement('div');
+        div.className = 'active-boost';
+        div.textContent = `x${b.multiplier} ${left}с`;
+        el.activeBoostsBar.appendChild(div);
+    });
+}
+
+function updateDaily() {
+    if (!el.dailyStreak) return;
+    el.dailyStreak.textContent = state.dailyStreak;
+    const now = Date.now();
+    const ready = now - state.lastDailyClaim >= 24 * 60 * 60 * 1000;
+    el.dailyClaimBtn.disabled = !ready;
+    el.dailyClaimBtn.textContent = ready ? 'ЗАБРАТЬ НАГРАДУ' : '⏳ ЧЕРЕЗ 24Ч';
+}
+
 function updateUI() {
     updateStatsUI();
 
@@ -804,44 +1030,49 @@ function updateUI() {
     const idx = Math.min(icons.length - 1, Math.floor(Math.log10(Math.max(1, state.balance)) / 2));
     el.cryptoIcon.textContent = icons[idx] || '💎';
 
-    // Обновляем существующие карточки, НЕ пересоздаём
-    updateUpgradeList(state.clickUpgrades, el.clickUpgrades, 'click');
-    updateUpgradeList(state.farms, el.farmUpgrades, 'farm');
+    updateUpgradeList(state.clickUpgrades, el.clickUpgrades);
+    updateUpgradeList(state.farms, el.farmUpgrades);
+    updateWorkersList();
+    updateBuildingsList();
+    updateCompanyHeader();
+    updateBoostsBar();
+    updateDaily();
 
+    // Престиж
     if (el.pLevel) {
         el.pLevel.textContent = state.prestigeLevel;
         el.pMultiplier.textContent = '×' + getPrestigeMultiplier().toFixed(2);
         el.pCores.textContent = getPrestigeCores().toFixed(0);
-        const canPrestige = state.balance >= 10000;
-        el.prestigeBtn.disabled = !canPrestige;
-        el.prestigeBtn.textContent = canPrestige
-            ? `ПРЕСТИЖ (+${getPrestigeCores().toFixed(0)} ядер)`
-            : `НУЖНО ${formatNumber(10000)} NEON`;
+        const can = state.balance >= 50000;
+        el.prestigeBtn.disabled = !can;
+        el.prestigeBtn.textContent = can ? `ПРЕСТИЖ (+${getPrestigeCores().toFixed(0)} ядер)` : `НУЖНО ${formatNumber(50000)} NEON`;
     }
 
-    updateBoostUI();
-    if (document.getElementById('tab-shop').classList.contains('active')) renderShop();
-}
-
-function updateBoostUI() {
-    if (state.boostActive) {
-        const left = Math.max(0, state.boostEndTime - Date.now());
-        el.boostBtn.disabled = false;
-        el.boostBtn.style.borderColor = '#00ff88';
-        el.boostText.textContent = `⚡ 3x ${Math.ceil(left / 1000)}с`;
-    } else {
-        const cd = Math.max(0, (state.lastBoostTime + 60000) - Date.now());
-        if (cd > 0) {
-            el.boostBtn.disabled = true;
-            el.boostText.textContent = `Перезарядка ${Math.ceil(cd / 1000)}с`;
-        } else {
-            el.boostBtn.disabled = false;
-            el.boostText.textContent = 'БУСТ 3x (30с)';
+    // Квесты
+    QUESTS.forEach(q => {
+        if (!state.completedQuests.includes(q.id) && q.check(state) >= q.target) {
+            state.completedQuests.push(q.id);
+            showToast(`📜 Квест "${q.name}" выполнен! Забери награду.`, 'achievement');
         }
+    });
+
+    // Магазин/исследования обновляем только если открыты
+    if (document.getElementById('tab-shop').classList.contains('active')) {
+        el.shopList.querySelectorAll('.shop-buy-btn').forEach(btn => {
+            const item = SHOP_ITEMS.find(i => i.id === btn.dataset.id);
+            if (!item) return;
+            const owned = state.purchasedItems.includes(item.id);
+            const isTimed = item.type === 'timedBoost' || item.type === 'clickBoost';
+            const isInstant = item.type === 'instantCash';
+            if (!owned || isTimed || isInstant) btn.disabled = state.balance < item.price;
+        });
+    }
+    if (document.getElementById('tab-research').classList.contains('active')) {
+        // Перерисовываем редко — только при открытии, чтобы кнопки не дёргались
     }
 }
 
-// ========== ГЛАВНЫЙ ЦИКЛ ==========
+// ========== ИГРОВОЙ ЦИКЛ ==========
 let lastTick = Date.now();
 let saveTimer = 0;
 let autoClickTimer = 0;
@@ -852,20 +1083,14 @@ function gameLoop() {
     const dt = (now - lastTick) / 1000;
     lastTick = now;
 
-    const perSecond = getPerSecond();
-    if (perSecond > 0) {
-        const gain = perSecond * dt;
+    const ps = getPerSecond();
+    if (ps > 0) {
+        const gain = ps * dt;
         state.balance += gain;
         state.totalEarned += gain;
         state.totalEarnedAllTime += gain;
     }
-
     state.playTime += dt * 1000;
-
-    if (state.boostActive && now >= state.boostEndTime) {
-        state.boostActive = false;
-        updateBoostUI();
-    }
 
     if (state.purchasedItems.includes('autoClicker')) {
         autoClickTimer += dt * 1000;
@@ -882,35 +1107,13 @@ function gameLoop() {
     state.activeBoosts = state.activeBoosts.filter(b => b.endTime > now);
 
     saveTimer += dt * 1000;
-    if (saveTimer > 1000) {
-        checkAchievements();
-        saveTimer = 0;
-    }
+    if (saveTimer > 1000) { checkAchievements(); saveTimer = 0; }
 
-    // Обновляем UI 10 раз в секунду (а не 60) — чтобы кнопки не мигали
     uiTimer += dt * 1000;
     if (uiTimer > 100) {
         uiTimer = 0;
-        updateStatsUI();
-        updateBoostUI();
-        // Лёгкое обновление disabled у кнопок покупки
-        updateUpgradeList(state.clickUpgrades, el.clickUpgrades, 'click');
-        updateUpgradeList(state.farms, el.farmUpgrades, 'farm');
-        if (document.getElementById('tab-shop').classList.contains('active')) {
-            // магазин обновляем реже, только цены/disabled
-            el.shopList.querySelectorAll('.shop-buy-btn').forEach(btn => {
-                const item = SHOP_ITEMS.find(i => i.id === btn.dataset.id);
-                if (!item) return;
-                const owned = state.purchasedItems.includes(item.id);
-                const isTimed = item.type === 'timedBoost' || item.type === 'clickBoost';
-                const isInstant = item.type === 'instantCash';
-                if (!owned || isTimed || isInstant) {
-                    btn.disabled = state.balance < item.price;
-                }
-            });
-        }
+        updateUI();
     }
-
     requestAnimationFrame(gameLoop);
 }
 
@@ -922,19 +1125,23 @@ function init() {
     initTabs();
     initSettings();
 
-    // Создаём карточки ОДИН РАЗ
     buildUpgradeList(state.clickUpgrades, el.clickUpgrades, 'click');
     buildUpgradeList(state.farms, el.farmUpgrades, 'farm');
+    buildWorkersList();
+    buildBuildingsList();
 
     renderAchievements();
     renderStats();
     renderShop();
+    renderResearch();
+    renderQuests();
     updateUI();
-    updateBoostUI();
 
     el.clickBtn.addEventListener('click', mine);
-    el.boostBtn.addEventListener('click', activateBoost);
-    if (el.prestigeBtn) el.prestigeBtn.addEventListener('click', doPrestige);
+    el.spinBtn?.addEventListener('click', spinCasino);
+    el.dailyClaimBtn?.addEventListener('click', claimDaily);
+    el.upgradeCompanyBtn?.addEventListener('click', upgradeCompany);
+    el.prestigeBtn?.addEventListener('click', doPrestige);
 
     setInterval(() => { if (state.settings.autoSave) saveGame(); }, SAVE_INTERVAL);
     window.addEventListener('beforeunload', saveGame);
@@ -945,7 +1152,7 @@ function init() {
     setTimeout(() => {
         if (state.totalClicks === 0 && state.prestigeLevel === 0) {
             showToast('⛏️ Добро пожаловать в NEON MINER!', 'success');
-            setTimeout(() => showToast('Кликай по кнопке, чтобы получать NEON!', 'success'), 1500);
+            setTimeout(() => showToast('Кликай, покупай улучшения и строй империю!', 'success'), 1500);
         }
     }, 600);
 }
